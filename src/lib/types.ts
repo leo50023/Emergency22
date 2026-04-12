@@ -1,17 +1,22 @@
+import type { Timestamp } from 'firebase/firestore';
+
 export type Alert = {
   id: string;
-  type: "Fire" | "Crime" | "Medical";
-  location: string;
-  coordinates: {
-    lat: number;
-    lng: number;
-  };
-  timestamp: string;
+  emergencyTypeId: "Fire" | "Crime" | "Medical";
+  locationDescription: string;
+  latitude: number;
+  longitude: number;
+  timestamp: Timestamp | string; // Can be a string from the server, but becomes a Timestamp
   status: "New" | "Dispatched" | "Resolved";
-  details: string;
+  description: string;
 };
 
-export type Incident = Alert;
+// Keeping this simple for now, but it could be expanded based on firestore entities
+export type Incident = Alert & {
+  outcome?: string;
+  resolvedAt?: Timestamp | string;
+};
+
 
 export type Feedback = {
   name: string;

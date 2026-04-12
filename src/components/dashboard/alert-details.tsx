@@ -26,9 +26,11 @@ import {
   Share2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ScrollArea } from "../ui/scroll-area";
 import type { AiPoweredResponseSuggestionOutput } from "@/ai/flows/ai-powered-response-suggestion-flow";
 import { format } from "date-fns";
+import type { Timestamp } from "firebase/firestore";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useUser } from "@/firebase";
 
 const alertTypeConfig = {
   Fire: { icon: Flame, color: "text-orange-400" },
@@ -36,12 +38,13 @@ const alertTypeConfig = {
   Medical: { icon: HeartPulse, color: "text-red-400" },
 };
 
-const FormattedTimestamp = ({ timestamp }: { timestamp: string }) => {
+const FormattedTimestamp = ({ timestamp }: { timestamp: Timestamp | string }) => {
   const [formattedTime, setFormattedTime] = React.useState('');
 
   React.useEffect(() => {
     if (timestamp) {
-      setFormattedTime(format(new Date(timestamp), "PPpp"));
+      const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp.toDate();
+      setFormattedTime(format(date, "PPpp"));
     }
   }, [timestamp]);
 
@@ -58,13 +61,19 @@ export default function AlertDetails({
   const [suggestions, setSuggestions] =
     React.useState<AiPoweredResponseSuggestionOutput | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
+  const { user } = useUser();
 
   const handleGetSuggestions = async () => {
     setIsLoading(true);
     setSuggestions(null);
+    if (!user) {
+      console.error("No user found");
+      setIsLoading(false);
+      return;
+    }
     const result = await getAiSuggestions({
-      alertType: alert.type,
-      location: alert.location,
+      alertType: alert.emergencyTypeId,
+      location: alert.locationDescription,
     });
     setSuggestions(result);
     setIsLoading(false);
@@ -76,7 +85,7 @@ export default function AlertDetails({
     setIsLoading(false);
   }, [alert]);
 
-  const config = alertTypeConfig[alert.type];
+  const config = alertTypeConfig[alert.emergencyTypeId];
   const Icon = config.icon;
 
   return (
@@ -87,20 +96,20 @@ export default function AlertDetails({
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <Icon className={cn("h-6 w-6", config.color)} />
-                <CardTitle>{alert.type} Emergency</CardTitle>
+                <CardTitle>{alert.emergencyTypeId} Emergency</CardTitle>
               </div>
               <Badge
                 variant={alert.status === "New" ? "destructive" : "secondary"}
               >
                 {alert.status}
-              </Badge>
+              </badge>
             </div>
-            <CardDescription className="pt-2">{alert.details}</CardDescription>
+            <CardDescription className="pt-2">{alert.description}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div className="flex items-center gap-2 text-muted-foreground">
               <MapPin className="h-4 w-4" />
-              <span>{alert.location}</span>
+              <span>{alert.locationDescription}</span>
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
               <Clock className="h-4 w-4" />
@@ -124,7 +133,7 @@ export default function AlertDetails({
           <CardContent>
             <Button
               onClick={handleGetSuggestions}
-              disabled={isLoading || alert.status === "Resolved"}
+              disabled={!user || isLoading || alert.status === "Resolved"}
               className="w-full"
             >
               {isLoading && <Loader className="mr-2 h-4 w-4 animate-spin" />}
@@ -164,7 +173,7 @@ export default function AlertDetails({
                       variant="outline" 
                       className="w-full"
                       onClick={() => onUpdateStatus(alert.id, 'Dispatched')}
-                      disabled={alert.status === 'Dispatched'}
+                      disabled={alert.status === 'Dispatched' || !user}
                     >
                       <Share2 className="mr-2 h-4 w-4" />
                       Dispatch
@@ -173,6 +182,7 @@ export default function AlertDetails({
                       variant="default"
                       className="w-full bg-green-600 hover:bg-green-700"
                       onClick={() => onUpdateStatus(alert.id, 'Resolved')}
+                      disabled={!user}
                     >
                       <ThumbsUp className="mr-2 h-4 w-4" />
                       Resolve

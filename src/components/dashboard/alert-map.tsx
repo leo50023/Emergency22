@@ -7,8 +7,6 @@ import { Flame, HeartPulse, Siren } from 'lucide-react';
 import ReactDOMServer from 'react-dom/server';
 import { cn } from '@/lib/utils';
 
-// CSS for leaflet must be imported in a layout/page file, which is already done in src/app/layout.tsx
-
 const alertIcons = {
   Fire: <Flame className="h-5 w-5 text-white" />,
   Crime: <Siren className="h-5 w-5 text-white" />,
@@ -26,11 +24,11 @@ const createCustomIcon = (alert: Alert, selectedAlert: Alert | null) => {
     <div
       className={cn(
         'w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transform transition-transform',
-        alertColors[alert.type],
+        alertColors[alert.emergencyTypeId],
         selectedAlert?.id === alert.id ? 'scale-125 ring-2 ring-white' : ''
       )}
     >
-      {alertIcons[alert.type]}
+      {alertIcons[alert.emergencyTypeId]}
     </div>
   );
 
@@ -56,10 +54,10 @@ export default function AlertMap({
   const markersRef = useRef<{ [key: string]: L.Marker }>({});
 
   useEffect(() => {
-    if (mapRef.current || !mapContainerRef.current) return; // Initialize map only once
+    if (mapRef.current || !mapContainerRef.current) return;
 
     const defaultCenter: L.LatLngExpression = selectedAlert
-      ? [selectedAlert.coordinates.lat, selectedAlert.coordinates.lng]
+      ? [selectedAlert.latitude, selectedAlert.longitude]
       : [34.0522, -118.2437];
 
     mapRef.current = L.map(mapContainerRef.current, {
@@ -79,22 +77,19 @@ export default function AlertMap({
     };
   }, [selectedAlert]);
 
-  // Update map view when selectedAlert changes
   useEffect(() => {
     if (mapRef.current && selectedAlert) {
       mapRef.current.setView(
-        [selectedAlert.coordinates.lat, selectedAlert.coordinates.lng],
+        [selectedAlert.latitude, selectedAlert.longitude],
         15
       );
     }
   }, [selectedAlert]);
 
-  // Update markers when alerts or selectedAlert change
   useEffect(() => {
     if (!mapRef.current) return;
     const map = mapRef.current;
 
-    // Remove old markers that are no longer in the alerts array
     Object.keys(markersRef.current).forEach(alertId => {
       if (!alerts.find(alert => alert.id === alertId)) {
         markersRef.current[alertId].remove();
@@ -102,16 +97,14 @@ export default function AlertMap({
       }
     });
 
-    // Add or update markers
     alerts.forEach(alert => {
       const icon = createCustomIcon(alert, selectedAlert);
+      const position: L.LatLngExpression = [alert.latitude, alert.longitude];
       if (markersRef.current[alert.id]) {
-        // Update existing marker icon and position
-        markersRef.current[alert.id].setLatLng([alert.coordinates.lat, alert.coordinates.lng]);
+        markersRef.current[alert.id].setLatLng(position);
         markersRef.current[alert.id].setIcon(icon);
       } else {
-        // Create new marker
-        const marker = L.marker([alert.coordinates.lat, alert.coordinates.lng], {
+        const marker = L.marker(position, {
           icon: icon,
         })
           .addTo(map)

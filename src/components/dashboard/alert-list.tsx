@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Flame, HeartPulse, Siren } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
+import type { Timestamp } from "firebase/firestore";
 
 const alertTypeConfig = {
   Fire: { icon: Flame, color: "bg-orange-500", borderColor: "border-orange-500" },
@@ -16,12 +17,13 @@ const alertTypeConfig = {
   Medical: { icon: HeartPulse, color: "bg-red-500", borderColor: "border-red-500" },
 };
 
-const RelativeTimestamp = ({ timestamp }: { timestamp: string }) => {
+const RelativeTimestamp = ({ timestamp }: { timestamp: Timestamp | string }) => {
   const [relativeTime, setRelativeTime] = React.useState('');
 
   React.useEffect(() => {
     if (timestamp) {
-      const updateRelativeTime = () => setRelativeTime(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
+      const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp.toDate();
+      const updateRelativeTime = () => setRelativeTime(formatDistanceToNow(date, { addSuffix: true }));
       updateRelativeTime();
       const interval = setInterval(updateRelativeTime, 60000);
       return () => clearInterval(interval);
@@ -45,7 +47,7 @@ export default function AlertList({
       <div className="p-4 space-y-4">
         <h2 className="text-xl font-semibold px-2">Active Alerts ({alerts.length})</h2>
         {alerts.map((alert) => {
-          const config = alertTypeConfig[alert.type];
+          const config = alertTypeConfig[alert.emergencyTypeId];
           const Icon = config.icon;
           return (
             <Card
@@ -65,7 +67,7 @@ export default function AlertList({
                       <Icon className="h-5 w-5 text-white" />
                     </div>
                     <CardTitle className="text-base font-medium">
-                      {alert.type} Emergency
+                      {alert.emergencyTypeId} Emergency
                     </CardTitle>
                   </div>
                   <Badge variant={alert.status === 'New' ? 'destructive' : 'secondary'}>
@@ -74,7 +76,7 @@ export default function AlertList({
                 </div>
               </CardHeader>
               <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
-                <p>{alert.location}</p>
+                <p>{alert.locationDescription}</p>
                 <p className="text-xs mt-2">
                   <RelativeTimestamp timestamp={alert.timestamp} />
                 </p>

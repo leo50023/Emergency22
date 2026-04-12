@@ -16,6 +16,7 @@ import type { Incident } from "@/lib/types";
 import { format } from "date-fns";
 import { Flame, HeartPulse, Search, Siren } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { Timestamp } from "firebase/firestore";
 
 const alertTypeConfig = {
   Fire: { icon: Flame, color: "text-orange-400" },
@@ -23,14 +24,28 @@ const alertTypeConfig = {
   Medical: { icon: HeartPulse, color: "text-red-400" },
 };
 
+const FormattedTimestamp = ({ timestamp }: { timestamp: Timestamp | string }) => {
+    const [formattedTime, setFormattedTime] = React.useState('');
+
+    React.useEffect(() => {
+        if (timestamp) {
+            const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp.toDate();
+            setFormattedTime(format(date, "yyyy-MM-dd HH:mm"));
+        }
+    }, [timestamp]);
+
+    return <>{formattedTime}</>;
+};
+
+
 export default function IncidentTable({ incidents }: { incidents: Incident[] }) {
   const [searchTerm, setSearchTerm] = React.useState("");
 
   const filteredIncidents = incidents.filter(
     (incident) =>
-      incident.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      incident.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      incident.details.toLowerCase().includes(searchTerm.toLowerCase())
+      incident.locationDescription.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      incident.emergencyTypeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      incident.description.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -64,22 +79,22 @@ export default function IncidentTable({ incidents }: { incidents: Incident[] }) 
             <TableBody>
               {filteredIncidents.length > 0 ? (
                 filteredIncidents.map((incident) => {
-                  const config = alertTypeConfig[incident.type];
+                  const config = alertTypeConfig[incident.emergencyTypeId];
                   const Icon = config.icon;
                   return (
                     <TableRow key={incident.id}>
                       <TableCell>
                         <div className="flex items-center gap-2 font-medium">
                             <Icon className={cn("h-4 w-4", config.color)} />
-                            {incident.type}
+                            {incident.emergencyTypeId}
                         </div>
                       </TableCell>
-                      <TableCell>{incident.location}</TableCell>
+                      <TableCell>{incident.locationDescription}</TableCell>
                       <TableCell>
-                        {format(new Date(incident.timestamp), "yyyy-MM-dd HH:mm")}
+                        <FormattedTimestamp timestamp={incident.timestamp} />
                       </TableCell>
                       <TableCell className="max-w-xs truncate">
-                        {incident.details}
+                        {incident.description}
                       </TableCell>
                       <TableCell>
                         <Badge variant="secondary">{incident.status}</Badge>
