@@ -5,6 +5,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
+  GoogleAuthProvider,
+  signInWithPopup,
+  getAdditionalUserInfo,
 } from "firebase/auth";
 import { createUserProfile } from "./users";
 import { initializeFirebase } from ".";
@@ -32,4 +35,23 @@ export function signOut() {
   return firebaseSignOut(auth);
 }
 
-    
+export async function signInWithGoogle() {
+  const provider = new GoogleAuthProvider();
+  const result = await signInWithPopup(auth, provider);
+  const additionalInfo = getAdditionalUserInfo(result);
+
+  if (additionalInfo?.isNewUser && result.user) {
+    const nameParts = result.user.displayName?.split(" ") || [];
+    const firstName = nameParts[0] || "New";
+    const lastName = nameParts.slice(1).join(" ") || "User";
+    const role = result.user.email?.toLowerCase() === 'vigiconnect.admin@example.com' ? 'admin' : 'communityMember';
+
+    await createUserProfile(result.user.uid, {
+      email: result.user.email || "",
+      role: role,
+      firstName,
+      lastName
+    });
+  }
+  return result;
+}
