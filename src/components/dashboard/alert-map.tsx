@@ -45,17 +45,16 @@ export default function AlertMap({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<{ [key: string]: L.Marker }>({});
+  
+  const philippinesCenter: L.LatLngExpression = [12.8797, 121.7740];
+  const philippinesZoom = 6;
 
   useEffect(() => {
     if (mapRef.current || !mapContainerRef.current) return;
 
-    const defaultCenter: L.LatLngExpression = selectedAlert
-      ? [selectedAlert.latitude, selectedAlert.longitude]
-      : [34.0522, -118.2437];
-
     mapRef.current = L.map(mapContainerRef.current, {
-      center: defaultCenter,
-      zoom: 13,
+      center: philippinesCenter,
+      zoom: philippinesZoom,
       scrollWheelZoom: true,
     });
 
@@ -68,14 +67,18 @@ export default function AlertMap({
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, [selectedAlert]);
+  }, []);
 
   useEffect(() => {
-    if (mapRef.current && selectedAlert) {
-      mapRef.current.setView(
-        [selectedAlert.latitude, selectedAlert.longitude],
-        15
-      );
+    if (mapRef.current) {
+      if (selectedAlert) {
+        mapRef.current.setView(
+          [selectedAlert.latitude, selectedAlert.longitude],
+          15
+        );
+      } else {
+        mapRef.current.setView(philippinesCenter, philippinesZoom);
+      }
     }
   }, [selectedAlert]);
 
