@@ -1,5 +1,7 @@
+
 "use client";
 
+import * as React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Alert } from "@/lib/types";
@@ -13,6 +15,21 @@ const alertTypeConfig = {
   Crime: { icon: Siren, color: "bg-blue-500", borderColor: "border-blue-500" },
   Medical: { icon: HeartPulse, color: "bg-red-500", borderColor: "border-red-500" },
 };
+
+const RelativeTimestamp = ({ timestamp }: { timestamp: string }) => {
+  const [relativeTime, setRelativeTime] = React.useState('');
+
+  React.useEffect(() => {
+    if (timestamp) {
+      const updateRelativeTime = () => setRelativeTime(formatDistanceToNow(new Date(timestamp), { addSuffix: true }));
+      updateRelativeTime();
+      const interval = setInterval(updateRelativeTime, 60000);
+      return () => clearInterval(interval);
+    }
+  }, [timestamp]);
+
+  return <>{relativeTime}</>;
+}
 
 export default function AlertList({
   alerts,
@@ -59,9 +76,7 @@ export default function AlertList({
               <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
                 <p>{alert.location}</p>
                 <p className="text-xs mt-2">
-                  {formatDistanceToNow(new Date(alert.timestamp), {
-                    addSuffix: true,
-                  })}
+                  <RelativeTimestamp timestamp={alert.timestamp} />
                 </p>
               </CardContent>
             </Card>

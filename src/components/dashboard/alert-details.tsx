@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -33,6 +34,18 @@ const alertTypeConfig = {
   Fire: { icon: Flame, color: "text-orange-400" },
   Crime: { icon: Siren, color: "text-blue-400" },
   Medical: { icon: HeartPulse, color: "text-red-400" },
+};
+
+const FormattedTimestamp = ({ timestamp }: { timestamp: string }) => {
+  const [formattedTime, setFormattedTime] = React.useState('');
+
+  React.useEffect(() => {
+    if (timestamp) {
+      setFormattedTime(format(new Date(timestamp), "PPpp"));
+    }
+  }, [timestamp]);
+
+  return <>{formattedTime}</>;
 };
 
 export default function AlertDetails({
@@ -92,7 +105,7 @@ export default function AlertDetails({
             <div className="flex items-center gap-2 text-muted-foreground">
               <Clock className="h-4 w-4" />
               <span>
-                {format(new Date(alert.timestamp), "PPpp")}
+                <FormattedTimestamp timestamp={alert.timestamp} />
               </span>
             </div>
           </CardContent>
