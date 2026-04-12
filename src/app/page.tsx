@@ -9,8 +9,11 @@ import AppLayout from "@/components/layout/app-layout";
 import AlertList from "@/components/dashboard/alert-list";
 import AlertDetails from "@/components/dashboard/alert-details";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Loader } from "lucide-react";
 
 const AlertMap = dynamic(() => import('@/components/dashboard/alert-map'), { 
   ssr: false,
@@ -18,9 +21,17 @@ const AlertMap = dynamic(() => import('@/components/dashboard/alert-map'), {
 });
 
 export default function DashboardPage() {
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const alertsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'alerts') : null, [firestore]);
-  const { data: alerts, isLoading } = useCollection<Alert>(alertsQuery);
+  
+  const alertsQuery = useMemoFirebase(() => {
+    if (firestore && user) {
+      return collection(firestore, 'alerts');
+    }
+    return null;
+  }, [firestore, user]);
+
+  const { data: alerts, isLoading: isAlertsLoading } = useCollection<Alert>(alertsQuery);
 
   const [selectedAlert, setSelectedAlert] = React.useState<Alert | null>(null);
 
@@ -28,14 +39,17 @@ export default function DashboardPage() {
     if (alerts && !selectedAlert) {
       setSelectedAlert(alerts[0] || null);
     }
-  }, [alerts, selectedAlert]);
+    if (!user) {
+      setSelectedAlert(null);
+    }
+  }, [alerts, selectedAlert, user]);
 
   const handleSelectAlert = (alert: Alert) => {
     setSelectedAlert(alert);
   };
 
   const handleUpdateAlertStatus = (alertId: string, status: Alert["status"]) => {
-    if (!firestore) return;
+    if (!firestore || !user) return;
     const alertRef = doc(firestore, 'alerts', alertId);
     updateDocumentNonBlocking(alertRef, { status });
 
@@ -44,13 +58,37 @@ export default function DashboardPage() {
     }
   };
 
+  if (isUserLoading) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
+          <Loader className="h-8 w-8 animate-spin" />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!user) {
+    return (
+       <AppLayout>
+        <div className="flex flex-col items-center justify-center h-[calc(100vh-4rem)] text-center">
+          <h2 className="text-2xl font-semibold mb-2">Welcome to VigiConnect</h2>
+          <p className="text-muted-foreground mb-4">Please log in to view the real-time emergency dashboard.</p>
+          <Button asChild>
+            <Link href="/login">Go to Login</Link>
+          </Button>
+        </div>
+      </AppLayout>
+    )
+  }
+
   const activeAlerts = alerts?.filter(alert => alert.status !== "Resolved") || [];
 
   return (
     <AppLayout>
       <div className="flex flex-1 flex-col lg:flex-row h-[calc(100vh-4rem)]">
         <div className="lg:w-1/3 xl:w-1/4 border-r border-border overflow-y-auto">
-          {isLoading && !alerts ? (
+          {isAlertsLoading && !alerts ? (
              <div className="p-4 space-y-4">
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-24 w-full" />
