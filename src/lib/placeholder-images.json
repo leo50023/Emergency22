@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "logo",
+      "description": "VigiConnect App Logo",
+      "imageUrl": "https://picsum.photos/seed/vigiconnect/100/100",
+      "imageHint": "shield logo"
+    }
+  ]
 }

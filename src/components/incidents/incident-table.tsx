@@ -1,0 +1,103 @@
+"use client";
+
+import * as React from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Incident } from "@/lib/types";
+import { format } from "date-fns";
+import { Flame, HeartPulse, Search, Siren } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const alertTypeConfig = {
+  Fire: { icon: Flame, color: "text-orange-400" },
+  Crime: { icon: Siren, color: "text-blue-400" },
+  Medical: { icon: HeartPulse, color: "text-red-400" },
+};
+
+export default function IncidentTable({ incidents }: { incidents: Incident[] }) {
+  const [searchTerm, setSearchTerm] = React.useState("");
+
+  const filteredIncidents = incidents.filter(
+    (incident) =>
+      incident.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      incident.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      incident.details.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+          <CardTitle>Incident Archive</CardTitle>
+          <div className="relative w-full md:w-1/3">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search incidents..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Type</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Details</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredIncidents.length > 0 ? (
+                filteredIncidents.map((incident) => {
+                  const config = alertTypeConfig[incident.type];
+                  const Icon = config.icon;
+                  return (
+                    <TableRow key={incident.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-2 font-medium">
+                            <Icon className={cn("h-4 w-4", config.color)} />
+                            {incident.type}
+                        </div>
+                      </TableCell>
+                      <TableCell>{incident.location}</TableCell>
+                      <TableCell>
+                        {format(new Date(incident.timestamp), "yyyy-MM-dd HH:mm")}
+                      </TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {incident.details}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">{incident.status}</Badge>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                    No results found.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
