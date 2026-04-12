@@ -40,7 +40,7 @@ export default function DashboardHeader({ userProfile, activeAlerts, isLoading }
                     <Skeleton className="h-6 w-48" />
                     <Skeleton className="h-4 w-80" />
                   </CardHeader>
-                  <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     <Skeleton className="h-24 w-full" />
                     <Skeleton className="h-24 w-full" />
                     <Skeleton className="h-24 w-full" />
@@ -106,7 +106,7 @@ export default function DashboardHeader({ userProfile, activeAlerts, isLoading }
                     <CardTitle className="text-lg">Report New Emergency</CardTitle>
                     <CardDescription>Select an agency to send an alert. "All Agency" will notify everyone.</CardDescription>
                 </CardHeader>
-                <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     <Button variant="destructive" className="h-24 flex-col gap-2 text-lg" onClick={() => handleReportClick('Medical')}>
                         <HeartPulse className="h-8 w-8" />
                         <span className="font-semibold">Medical</span>
