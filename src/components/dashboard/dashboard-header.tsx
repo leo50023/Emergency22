@@ -15,7 +15,7 @@ export default function DashboardHeader({ userProfile, activeAlerts, isLoading }
     if (isLoading) {
         return (
             <div className="p-4 md:p-6 space-y-4 border-b">
-                <Skeleton className="h-8 w-64" />
+                <Skeleton className="h-9 w-72" />
                 <Skeleton className="h-5 w-96" />
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><Skeleton className="h-5 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-10" /></CardContent></Card>
@@ -32,9 +32,9 @@ export default function DashboardHeader({ userProfile, activeAlerts, isLoading }
     const bfpCount = activeAlerts.filter(a => a.emergencyTypeId === 'Fire').length;
     
     return (
-        <div className="p-4 md:p-6 space-y-4 border-b">
-            <h1 className="text-2xl font-bold">Welcome back, {userProfile?.firstName || 'User'}!</h1>
-            <p className="text-muted-foreground">Here's a summary of the current emergency situation.</p>
+        <div className="p-4 md:p-6 space-y-4 border-b border-border">
+            <h1 className="text-3xl font-bold tracking-tight">Welcome back, {userProfile?.firstName || 'User'}!</h1>
+            <p className="text-muted-foreground">Here's a summary of the current emergency situation across all agencies.</p>
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Card>

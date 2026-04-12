@@ -93,7 +93,7 @@ export default function DashboardPage() {
     return (
       <AppLayout>
         <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
-          <Loader className="h-8 w-8 animate-spin" />
+          <Loader className="h-8 w-8 animate-spin text-primary" />
         </div>
       </AppLayout>
     );
@@ -102,22 +102,17 @@ export default function DashboardPage() {
   if (!user) {
     return (
        <AppLayout>
-        <div className="flex flex-col items-center justify-center h-[calc(100vh-4rem)] text-center">
-          <h2 className="text-2xl font-semibold mb-2">Welcome to VigiConnect</h2>
-          <p className="text-muted-foreground mb-4">Please log in to view the real-time emergency dashboard.</p>
-          <Button asChild>
-            <Link href="/login">Go to Login</Link>
-          </Button>
+        <div className="flex flex-col items-center justify-center h-[calc(100vh-4rem)] text-center p-4">
+          <div className="p-8 rounded-lg bg-card border">
+            <h2 className="text-2xl font-semibold mb-2">Welcome to VigiConnect</h2>
+            <p className="text-muted-foreground mb-6 max-w-sm">The smart multi-agency emergency response system. Please log in to view the real-time dashboard.</p>
+            <Button asChild size="lg">
+              <Link href="/login">Go to Login</Link>
+            </Button>
+          </div>
         </div>
       </AppLayout>
     )
-  }
-
-  const buttonClasses: { [key: string]: string } = {
-    'All': 'bg-black text-white hover:bg-gray-800',
-    'Medical': 'bg-red-500 text-white hover:bg-red-600',
-    'Crime': 'bg-blue-500 text-white hover:bg-blue-600',
-    'Fire': 'bg-orange-500 text-white hover:bg-orange-600'
   }
 
   return (
@@ -129,14 +124,17 @@ export default function DashboardPage() {
           isLoading={isProfileLoading || isAlertsLoading}
         />
         <div className="flex flex-1 flex-col lg:flex-row min-h-0">
-          <div className="lg:w-1/3 xl:w-1/4 border-r border-border flex flex-col">
-            <div className="p-4 space-y-4 border-b">
-              <h2 className="text-xl font-semibold px-2">Active Alerts ({filteredAlerts.length})</h2>
+          <div className="lg:w-[400px] border-r border-border flex flex-col">
+            <div className="p-4 space-y-4 border-b border-border">
+              <h2 className="text-lg font-semibold px-2">Active Alerts ({filteredAlerts.length})</h2>
               <div className="flex flex-wrap gap-2">
                   <Button
                       variant={filter === 'All' ? 'default' : 'outline'}
                       size="sm"
-                      className={cn(filter === 'All' && buttonClasses['All'])}
+                      className={cn(
+                        "transition-all",
+                        filter === 'All' && 'bg-foreground text-background hover:bg-muted-foreground'
+                      )}
                       onClick={() => setFilter('All')}
                   >
                       All Agency
@@ -148,7 +146,10 @@ export default function DashboardPage() {
                               key={type}
                               variant={filter === type ? 'default' : 'outline'}
                               size="sm"
-                              className={cn(filter === type && buttonClasses[type])}
+                              className={cn(
+                                "transition-all",
+                                filter === type && `${config.bgColor} text-white hover:${config.hoverBgColor}`
+                              )}
                               onClick={() => setFilter(type)}
                           >
                               {config.label}
@@ -173,15 +174,15 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
-          <div className="flex-1 relative">
+          <div className="flex-1 relative h-[40vh] lg:h-auto">
             <AlertMap alerts={filteredAlerts} onSelectAlert={handleSelectAlert} selectedAlert={selectedAlert} />
           </div>
-          <div className="lg:w-1/3 xl:w-1/4 border-l border-border overflow-y-auto">
+          <div className="lg:w-[450px] border-l border-border overflow-y-auto">
             {selectedAlert ? (
               <AlertDetails alert={selectedAlert} onUpdateStatus={handleUpdateAlertStatus} />
             ) : (
-              <div className="flex items-center justify-center h-full text-muted-foreground">
-                <p>Select an alert to view details</p>
+              <div className="flex items-center justify-center h-full text-muted-foreground p-4 text-center">
+                <p>Select an alert to view its details, or see a summary of all active alerts here.</p>
               </div>
             )}
           </div>

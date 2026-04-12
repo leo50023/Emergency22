@@ -52,12 +52,15 @@ export default function SidebarNav() {
   return (
     <>
       <SidebarHeader>
-        <div className="flex items-center gap-2">
-          <Shield className="w-8 h-8 text-accent" />
-          <h1 className="text-xl font-semibold">VigiConnect</h1>
+        <div className="flex items-center gap-3 p-2">
+          <Shield className="w-8 h-8 text-primary" />
+          <div className="flex flex-col">
+            <h1 className="text-lg font-semibold tracking-tight">VigiConnect</h1>
+            <p className="text-xs text-muted-foreground">Emergency Response</p>
+          </div>
         </div>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="p-2">
         {isUserLoading || isProfileLoading ? (
           <div className="flex flex-col gap-2 px-2">
             <Skeleton className="h-8 w-full" />
@@ -89,7 +92,7 @@ export default function SidebarNav() {
                 >
                   <Link href="/admin">
                     <UserCog />
-                    <span>Admin</span>
+                    <span>Admin Console</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -105,7 +108,7 @@ export default function SidebarNav() {
         <Separator className="my-2" />
         {isUserLoading ? (
           <div className="px-2">
-            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-9 w-full" />
           </div>
         ) : user ? (
           <Button variant="ghost" className="w-full justify-start" onClick={handleLogout}>
@@ -116,16 +119,14 @@ export default function SidebarNav() {
           <Button variant="ghost" className="w-full justify-start" asChild>
             <Link href="/login">
               <LogIn className="mr-2 h-4 w-4" />
-              <span>Login</span>
+              <span>Login / Sign Up</span>
             </Link>
           </Button>
         )}
-        <p className="px-2 text-xs text-muted-foreground mt-2">
+        <p className="px-4 text-xs text-muted-foreground mt-2 pb-2">
           CDI 09 - Intro to Cybercrime
         </p>
       </SidebarFooter>
     </>
   );
 }
-
-    

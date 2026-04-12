@@ -18,6 +18,7 @@ import {
   ThumbsUp,
   Share2,
   AlertTriangle,
+  Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -83,40 +84,50 @@ export default function AlertDetails({
 
   return (
     <ScrollArea className="h-full">
-      <div className="p-4 space-y-4">
-        <Card>
-          <CardHeader>
+      <div className="p-4 md:p-6 space-y-6">
+        <div className="space-y-4">
             <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <Icon className={cn("h-6 w-6", config.color)} />
-                <CardTitle>{config.label} Emergency</CardTitle>
-              </div>
-              <Badge
-                variant={alert.status === "New" ? "destructive" : "secondary"}
-              >
-                {alert.status}
-              </Badge>
+                <div className="flex items-center gap-4">
+                    <div className={cn("p-3 rounded-lg", config.bgColor)}>
+                        <Icon className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                        <CardTitle className="text-xl">{config.label} Emergency</CardTitle>
+                         <p className="text-sm text-muted-foreground">
+                            <FormattedTimestamp timestamp={alert.timestamp} />
+                        </p>
+                    </div>
+                </div>
+                <Badge
+                    className={cn(alert.status === "New" && "bg-destructive/80 text-destructive-foreground")}
+                    variant={alert.status === "New" ? "default" : "secondary"}
+                >
+                    {alert.status}
+                </Badge>
             </div>
-            <CardDescription className="pt-2">{alert.description}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <MapPin className="h-4 w-4" />
-              <span>{alert.locationDescription}</span>
-            </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Clock className="h-4 w-4" />
-              <span>
-                <FormattedTimestamp timestamp={alert.timestamp} />
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+            
+            <Card className="bg-secondary/50 border-dashed">
+                <CardHeader className="p-4">
+                    <CardTitle className="text-base flex items-center gap-2">
+                        <Info className="h-4 w-4"/>
+                        Alert Details
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-0 space-y-2">
+                     <p className="text-sm text-foreground">{alert.description}</p>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground pt-2">
+                        <MapPin className="h-4 w-4 flex-shrink-0" />
+                        <span>{alert.locationDescription}</span>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
         
         {alert.status !== "Resolved" && (
-            <div className="space-y-2">
+            <div className="space-y-4">
                 <Separator />
-                <div className="flex gap-2">
+                <p className="text-sm font-medium text-muted-foreground">Actions</p>
+                <div className="grid grid-cols-2 gap-3">
                     <Button 
                       variant="outline" 
                       className="w-full"
@@ -128,7 +139,7 @@ export default function AlertDetails({
                     </Button>
                     <Button 
                       variant="default"
-                      className="w-full bg-green-600 hover:bg-green-700"
+                      className="w-full bg-green-600 hover:bg-green-700 text-white"
                       onClick={() => onUpdateStatus(alert.id, 'Resolved')}
                       disabled={!user}
                     >
