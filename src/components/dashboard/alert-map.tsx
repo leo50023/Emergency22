@@ -3,32 +3,25 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import type { Alert } from '@/lib/types';
-import { Flame, HeartPulse, Siren } from 'lucide-react';
 import ReactDOMServer from 'react-dom/server';
 import { cn } from '@/lib/utils';
-
-const alertIcons = {
-  Fire: <Flame className="h-5 w-5 text-white" />,
-  Crime: <Siren className="h-5 w-5 text-white" />,
-  Medical: <HeartPulse className="h-5 w-5 text-white" />,
-};
-
-const alertColors = {
-  Fire: 'bg-orange-500',
-  Crime: 'bg-blue-500',
-  Medical: 'bg-red-500',
-};
+import { alertTypeDisplay, type EmergencyType } from '@/lib/config';
 
 const createCustomIcon = (alert: Alert, selectedAlert: Alert | null) => {
+  const config = alertTypeDisplay[alert.emergencyTypeId as EmergencyType];
+  if (!config) return new L.Icon.Default(); // Fallback icon
+
+  const Icon = config.icon;
+
   const iconHtml = ReactDOMServer.renderToString(
     <div
       className={cn(
         'w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transform transition-transform',
-        alertColors[alert.emergencyTypeId],
+        config.bgColor,
         selectedAlert?.id === alert.id ? 'scale-125 ring-2 ring-white' : ''
       )}
     >
-      {alertIcons[alert.emergencyTypeId]}
+      <Icon className="h-5 w-5 text-white" />
     </div>
   );
 

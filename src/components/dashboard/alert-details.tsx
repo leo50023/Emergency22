@@ -13,9 +13,6 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import type { Alert } from "@/lib/types";
 import {
-  Flame,
-  HeartPulse,
-  Siren,
   MapPin,
   Clock,
   ThumbsUp,
@@ -27,12 +24,8 @@ import { format } from "date-fns";
 import type { Timestamp } from "firebase/firestore";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useUser } from "@/firebase";
+import { alertTypeDisplay, type EmergencyType } from "@/lib/config";
 
-const alertTypeConfig = {
-  Fire: { icon: Flame, color: "text-orange-400" },
-  Crime: { icon: Siren, color: "text-blue-400" },
-  Medical: { icon: HeartPulse, color: "text-red-400" },
-};
 
 const FormattedTimestamp = ({ timestamp }: { timestamp: Timestamp | string | null }) => {
   const [formattedTime, setFormattedTime] = React.useState<string | null>(null);
@@ -71,8 +64,8 @@ export default function AlertDetails({
         </div>
       )
   }
-
-  const config = alertTypeConfig[alert.emergencyTypeId];
+  
+  const config = alertTypeDisplay[alert.emergencyTypeId as EmergencyType];
   
   if (!config) {
     return (
@@ -96,7 +89,7 @@ export default function AlertDetails({
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <Icon className={cn("h-6 w-6", config.color)} />
-                <CardTitle>{alert.emergencyTypeId} Emergency</CardTitle>
+                <CardTitle>{config.label} Emergency</CardTitle>
               </div>
               <Badge
                 variant={alert.status === "New" ? "destructive" : "secondary"}

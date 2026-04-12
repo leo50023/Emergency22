@@ -14,6 +14,8 @@ import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Loader } from "lucide-react";
+import { alertTypeDisplay, type EmergencyType } from "@/lib/config";
+import { cn } from "@/lib/utils";
 
 const AlertMap = dynamic(() => import('@/components/dashboard/alert-map'), { 
   ssr: false,
@@ -23,6 +25,7 @@ const AlertMap = dynamic(() => import('@/components/dashboard/alert-map'), {
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const [filter, setFilter] = React.useState<EmergencyType | 'All'>('All');
   
   const alertsQuery = useMemoFirebase(() => {
     if (firestore && user) {
@@ -34,15 +37,31 @@ export default function DashboardPage() {
   const { data: alerts, isLoading: isAlertsLoading } = useCollection<Alert>(alertsQuery);
 
   const [selectedAlert, setSelectedAlert] = React.useState<Alert | null>(null);
+  
+  const filteredAlerts = React.useMemo(() => {
+    const active = alerts?.filter(alert => alert.status !== "Resolved") || [];
+    if (filter === 'All') {
+      return active;
+    }
+    return active.filter(alert => alert.emergencyTypeId === filter);
+  }, [alerts, filter]);
+
 
   React.useEffect(() => {
-    if (alerts && !selectedAlert) {
-      setSelectedAlert(alerts[0] || null);
+    // When filters change, if the selected alert is no longer in the list, deselect it.
+    if (selectedAlert && !filteredAlerts.find(a => a.id === selectedAlert.id)) {
+      setSelectedAlert(filteredAlerts[0] || null);
+    } else if (!selectedAlert && filteredAlerts.length > 0) {
+      setSelectedAlert(filteredAlerts[0] || null);
     }
+  }, [filteredAlerts, selectedAlert]);
+
+  React.useEffect(() => {
     if (!user) {
       setSelectedAlert(null);
     }
-  }, [alerts, selectedAlert, user]);
+  }, [user]);
+
 
   const handleSelectAlert = (alert: Alert) => {
     setSelectedAlert(alert);
@@ -82,28 +101,62 @@ export default function DashboardPage() {
     )
   }
 
-  const activeAlerts = alerts?.filter(alert => alert.status !== "Resolved") || [];
+  const buttonClasses: { [key: string]: string } = {
+    'All': 'bg-black text-white hover:bg-gray-800',
+    'Medical': 'bg-red-500 text-white hover:bg-red-600',
+    'Crime': 'bg-blue-500 text-white hover:bg-blue-600',
+    'Fire': 'bg-orange-500 text-white hover:bg-orange-600'
+  }
 
   return (
     <AppLayout>
       <div className="flex flex-1 flex-col lg:flex-row h-[calc(100vh-4rem)]">
-        <div className="lg:w-1/3 xl:w-1/4 border-r border-border overflow-y-auto">
-          {isAlertsLoading && !alerts ? (
-             <div className="p-4 space-y-4">
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-24 w-full" />
-             </div>
-          ) : (
-            <AlertList
-              alerts={activeAlerts}
-              selectedAlert={selectedAlert}
-              onSelectAlert={handleSelectAlert}
-            />
-          )}
+        <div className="lg:w-1/3 xl:w-1/4 border-r border-border flex flex-col">
+          <div className="p-4 space-y-4 border-b">
+            <h2 className="text-xl font-semibold px-2">Active Alerts ({filteredAlerts.length})</h2>
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    variant={filter === 'All' ? 'default' : 'outline'}
+                    size="sm"
+                    className={cn(filter === 'All' && buttonClasses['All'])}
+                    onClick={() => setFilter('All')}
+                >
+                    All Agency
+                </Button>
+                {(Object.keys(alertTypeDisplay) as EmergencyType[]).map((type) => {
+                    const config = alertTypeDisplay[type];
+                    return (
+                        <Button
+                            key={type}
+                            variant={filter === type ? 'default' : 'outline'}
+                            size="sm"
+                            className={cn(filter === type && buttonClasses[type])}
+                            onClick={() => setFilter(type)}
+                        >
+                            {config.label}
+                        </Button>
+                    );
+                })}
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {isAlertsLoading && !alerts ? (
+              <div className="p-4 space-y-4">
+                  <Skeleton className="h-24 w-full" />
+                  <Skeleton className="h-24 w-full" />
+                  <Skeleton className="h-24 w-full" />
+              </div>
+            ) : (
+              <AlertList
+                alerts={filteredAlerts}
+                selectedAlert={selectedAlert}
+                onSelectAlert={handleSelectAlert}
+              />
+            )}
+          </div>
         </div>
         <div className="flex-1 relative">
-          <AlertMap alerts={activeAlerts} onSelectAlert={handleSelectAlert} selectedAlert={selectedAlert} />
+          <AlertMap alerts={filteredAlerts} onSelectAlert={handleSelectAlert} selectedAlert={selectedAlert} />
         </div>
         <div className="lg:w-1/3 xl:w-1/4 border-l border-border overflow-y-auto">
           {selectedAlert ? (

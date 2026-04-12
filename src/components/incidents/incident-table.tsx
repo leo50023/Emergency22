@@ -14,15 +14,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Incident } from "@/lib/types";
 import { format } from "date-fns";
-import { Flame, HeartPulse, Search, Siren } from "lucide-react";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Timestamp } from "firebase/firestore";
-
-const alertTypeConfig = {
-  Fire: { icon: Flame, color: "text-orange-400" },
-  Crime: { icon: Siren, color: "text-blue-400" },
-  Medical: { icon: HeartPulse, color: "text-red-400" },
-};
+import { alertTypeDisplay, type EmergencyType } from "@/lib/config";
 
 const FormattedTimestamp = ({ timestamp }: { timestamp: Timestamp | string | null }) => {
     const [formattedTime, setFormattedTime] = React.useState<string | null>(null);
@@ -51,6 +46,7 @@ export default function IncidentTable({ incidents }: { incidents: Incident[] }) 
   const filteredIncidents = incidents.filter(
     (incident) =>
       incident.locationDescription.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      alertTypeDisplay[incident.emergencyTypeId as EmergencyType]?.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
       incident.emergencyTypeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
       incident.description.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -86,14 +82,15 @@ export default function IncidentTable({ incidents }: { incidents: Incident[] }) 
             <TableBody>
               {filteredIncidents.length > 0 ? (
                 filteredIncidents.map((incident) => {
-                  const config = alertTypeConfig[incident.emergencyTypeId];
+                  const config = alertTypeDisplay[incident.emergencyTypeId as EmergencyType];
+                  if(!config) return null;
                   const Icon = config.icon;
                   return (
                     <TableRow key={incident.id}>
                       <TableCell>
                         <div className="flex items-center gap-2 font-medium">
                             <Icon className={cn("h-4 w-4", config.color)} />
-                            {incident.emergencyTypeId}
+                            {config.label}
                         </div>
                       </TableCell>
                       <TableCell>{incident.locationDescription}</TableCell>
