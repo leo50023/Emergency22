@@ -17,20 +17,32 @@ const alertTypeConfig = {
   Medical: { icon: HeartPulse, color: "bg-red-500", borderColor: "border-red-500" },
 };
 
-const RelativeTimestamp = ({ timestamp }: { timestamp: Timestamp | string }) => {
-  const [relativeTime, setRelativeTime] = React.useState('');
+const RelativeTimestamp = ({ timestamp }: { timestamp: Timestamp | string | null }) => {
+  const [relativeTime, setRelativeTime] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    let interval: NodeJS.Timeout;
     if (timestamp) {
-      const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp.toDate();
-      const updateRelativeTime = () => setRelativeTime(formatDistanceToNow(date, { addSuffix: true }));
-      updateRelativeTime();
-      const interval = setInterval(updateRelativeTime, 60000);
-      return () => clearInterval(interval);
+      try {
+        const date = (timestamp as Timestamp).toDate ? (timestamp as Timestamp).toDate() : new Date(timestamp as string);
+        const updateRelativeTime = () => setRelativeTime(formatDistanceToNow(date, { addSuffix: true }));
+        updateRelativeTime();
+        interval = setInterval(updateRelativeTime, 60000);
+      } catch (e) {
+        console.error("Failed to format relative timestamp:", e);
+        setRelativeTime("Invalid date");
+      }
+    } else {
+      setRelativeTime(null);
     }
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
   }, [timestamp]);
 
-  return <>{relativeTime}</>;
+  return <>{relativeTime || '...'}</>;
 }
 
 export default function AlertList({

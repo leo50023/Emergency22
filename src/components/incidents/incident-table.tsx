@@ -24,17 +24,24 @@ const alertTypeConfig = {
   Medical: { icon: HeartPulse, color: "text-red-400" },
 };
 
-const FormattedTimestamp = ({ timestamp }: { timestamp: Timestamp | string }) => {
-    const [formattedTime, setFormattedTime] = React.useState('');
+const FormattedTimestamp = ({ timestamp }: { timestamp: Timestamp | string | null }) => {
+    const [formattedTime, setFormattedTime] = React.useState<string | null>(null);
 
     React.useEffect(() => {
         if (timestamp) {
-            const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp.toDate();
-            setFormattedTime(format(date, "yyyy-MM-dd HH:mm"));
+            try {
+                const date = (timestamp as Timestamp).toDate ? (timestamp as Timestamp).toDate() : new Date(timestamp as string);
+                setFormattedTime(format(date, "yyyy-MM-dd HH:mm"));
+            } catch (e) {
+                console.error("Failed to format timestamp:", e);
+                setFormattedTime("Invalid date");
+            }
+        } else {
+            setFormattedTime(null);
         }
     }, [timestamp]);
 
-    return <>{formattedTime}</>;
+    return <>{formattedTime || 'N/A'}</>;
 };
 
 

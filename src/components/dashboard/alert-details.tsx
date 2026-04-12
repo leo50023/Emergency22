@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -13,20 +12,17 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import type { Alert } from "@/lib/types";
-import { getAiSuggestions } from "@/lib/actions";
 import {
   Flame,
   HeartPulse,
   Siren,
   MapPin,
   Clock,
-  Sparkles,
-  Loader,
   ThumbsUp,
   Share2,
+  AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { AiPoweredResponseSuggestionOutput } from "@/ai/flows/ai-powered-response-suggestion-flow";
 import { format } from "date-fns";
 import type { Timestamp } from "firebase/firestore";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -38,18 +34,26 @@ const alertTypeConfig = {
   Medical: { icon: HeartPulse, color: "text-red-400" },
 };
 
-const FormattedTimestamp = ({ timestamp }: { timestamp: Timestamp | string }) => {
-  const [formattedTime, setFormattedTime] = React.useState('');
+const FormattedTimestamp = ({ timestamp }: { timestamp: Timestamp | string | null }) => {
+  const [formattedTime, setFormattedTime] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (timestamp) {
-      const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp.toDate();
-      setFormattedTime(format(date, "PPpp"));
+      try {
+        const date = (timestamp as Timestamp).toDate ? (timestamp as Timestamp).toDate() : new Date(timestamp as string);
+        setFormattedTime(format(date, "PPpp"));
+      } catch (e) {
+        console.error("Failed to format timestamp:", e);
+        setFormattedTime("Invalid date");
+      }
+    } else {
+      setFormattedTime(null);
     }
   }, [timestamp]);
 
-  return <>{formattedTime}</>;
+  return <>{formattedTime || '...'}</>;
 };
+
 
 export default function AlertDetails({
   alert,
@@ -58,34 +62,30 @@ export default function AlertDetails({
   alert: Alert;
   onUpdateStatus: (alertId: string, status: Alert["status"]) => void;
 }) {
-  const [suggestions, setSuggestions] =
-    React.useState<AiPoweredResponseSuggestionOutput | null>(null);
-  const [isLoading, setIsLoading] = React.useState(false);
   const { user } = useUser();
-
-  const handleGetSuggestions = async () => {
-    setIsLoading(true);
-    setSuggestions(null);
-    if (!user) {
-      console.error("No user found");
-      setIsLoading(false);
-      return;
-    }
-    const result = await getAiSuggestions({
-      alertType: alert.emergencyTypeId,
-      location: alert.locationDescription,
-    });
-    setSuggestions(result);
-    setIsLoading(false);
-  };
-
-  React.useEffect(() => {
-    // Reset suggestions when alert changes
-    setSuggestions(null);
-    setIsLoading(false);
-  }, [alert]);
+  
+  if (!alert) {
+      return (
+        <div className="flex items-center justify-center h-full text-muted-foreground">
+          <p>Select an alert to view details</p>
+        </div>
+      )
+  }
 
   const config = alertTypeConfig[alert.emergencyTypeId];
+  
+  if (!config) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-4 text-center">
+        <AlertTriangle className="h-10 w-10 text-destructive mb-4" />
+        <h3 className="text-lg font-semibold">Invalid Alert Type</h3>
+        <p className="text-sm text-muted-foreground">
+          The selected alert has an unrecognized type: "{alert.emergencyTypeId}".
+        </p>
+      </div>
+    );
+  }
+
   const Icon = config.icon;
 
   return (
@@ -102,7 +102,7 @@ export default function AlertDetails({
                 variant={alert.status === "New" ? "destructive" : "secondary"}
               >
                 {alert.status}
-              </badge>
+              </Badge>
             </div>
             <CardDescription className="pt-2">{alert.description}</CardDescription>
           </CardHeader>
@@ -117,51 +117,6 @@ export default function AlertDetails({
                 <FormattedTimestamp timestamp={alert.timestamp} />
               </span>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-accent" />
-              <span>AI-Powered Suggestions</span>
-            </CardTitle>
-            <CardDescription>
-              Analyze alert data to get response recommendations.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              onClick={handleGetSuggestions}
-              disabled={!user || isLoading || alert.status === "Resolved"}
-              className="w-full"
-            >
-              {isLoading && <Loader className="mr-2 h-4 w-4 animate-spin" />}
-              {isLoading ? "Analyzing..." : "Get AI Suggestions"}
-            </Button>
-            {suggestions && (
-              <div className="mt-4 space-y-4 animate-in fade-in-50">
-                <div>
-                  <h4 className="font-semibold mb-2">Suggested Actions:</h4>
-                  <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
-                    {suggestions.suggestedActions.map((action, i) => (
-                      <li key={i}>{action}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <h4 className="font-semibold mb-2">Nearest Resources:</h4>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
-                    {suggestions.nearestResources.map((resource, i) => (
-                      <li key={i} className="flex justify-between items-center p-2 bg-secondary rounded-md">
-                        <span>{resource.name} ({resource.type})</span>
-                        <Badge variant="outline">{resource.distance}</Badge>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
           </CardContent>
         </Card>
         

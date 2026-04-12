@@ -6,7 +6,7 @@ export type Alert = {
   locationDescription: string;
   latitude: number;
   longitude: number;
-  timestamp: Timestamp | string; // Can be a string from the server, but becomes a Timestamp
+  timestamp: Timestamp | string | null; // Can be a string from the server, but becomes a Timestamp
   status: "New" | "Dispatched" | "Resolved";
   description: string;
 };
