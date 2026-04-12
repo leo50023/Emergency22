@@ -1,89 +1,12 @@
 "use client";
 
-import { Map, AdvancedMarker } from "@vis.gl/react-google-maps";
+import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import type { Alert } from "@/lib/types";
 import { Flame, HeartPulse, Siren } from "lucide-react";
-
-const mapStyles: google.maps.MapTypeStyle[] = [
-  { elementType: "geometry", stylers: [{ color: "#242f3e" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#242f3e" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#746855" }] },
-  {
-    featureType: "administrative.locality",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#d59563" }],
-  },
-  {
-    featureType: "poi",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#d59563" }],
-  },
-  {
-    featureType: "poi.park",
-    elementType: "geometry",
-    stylers: [{ color: "#263c3f" }],
-  },
-  {
-    featureType: "poi.park",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#6b9a76" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#38414e" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#212a37" }],
-  },
-  {
-    featureType: "road",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#9ca5b3" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry",
-    stylers: [{ color: "#746855" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#1f2835" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#f3d19c" }],
-  },
-  {
-    featureType: "transit",
-    elementType: "geometry",
-    stylers: [{ color: "#2f3948" }],
-  },
-  {
-    featureType: "transit.station",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#d59563" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#17263c" }],
-  },
-  {
-    featureType: "water",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#515c6d" }],
-  },
-  {
-    featureType: "water",
-    elementType: "labels.text.stroke",
-    stylers: [{ color: "#17263c" }],
-  },
-];
+import L from "leaflet";
+import ReactDOMServer from "react-dom/server";
+import { cn } from "@/lib/utils";
+import React from "react";
 
 const alertIcons = {
   Fire: <Flame className="h-5 w-5 text-white" />,
@@ -97,6 +20,33 @@ const alertColors = {
   Medical: "bg-red-500",
 };
 
+const createCustomIcon = (alert: Alert, selectedAlert: Alert | null) => {
+  const iconHtml = ReactDOMServer.renderToString(
+    <div
+      className={cn(
+        "w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transform transition-transform",
+        alertColors[alert.type],
+        selectedAlert?.id === alert.id ? "scale-125 ring-2 ring-white" : ""
+      )}
+    >
+      {alertIcons[alert.type]}
+    </div>
+  );
+
+  return L.divIcon({
+    html: iconHtml,
+    className: "bg-transparent border-0",
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+  });
+};
+
+function ChangeView({ center, zoom }: { center: L.LatLngExpression, zoom: number }) {
+  const map = useMap();
+  map.setView(center, zoom);
+  return null;
+}
+
 export default function AlertMap({
   alerts,
   onSelectAlert,
@@ -106,32 +56,35 @@ export default function AlertMap({
   onSelectAlert: (alert: Alert) => void;
   selectedAlert: Alert | null;
 }) {
-  const defaultCenter = { lat: 34.0522, lng: -118.2437 };
+  const defaultCenter: L.LatLngExpression = selectedAlert 
+    ? [selectedAlert.coordinates.lat, selectedAlert.coordinates.lng] 
+    : [34.0522, -118.2437];
 
   return (
-    <Map
-      defaultCenter={defaultCenter}
-      defaultZoom={13}
-      mapId="vigiconnect-map"
-      styles={mapStyles}
-      gestureHandling={'greedy'}
-      disableDefaultUI={true}
+    <MapContainer
+      center={defaultCenter}
+      zoom={13}
+      scrollWheelZoom={true}
+      style={{ height: "100%", width: "100%" }}
+      className="z-0"
     >
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+      />
+      {selectedAlert && <ChangeView center={defaultCenter} zoom={15} />}
       {alerts.map((alert) => (
-        <AdvancedMarker
+        <Marker
           key={alert.id}
-          position={alert.coordinates}
-          onClick={() => onSelectAlert(alert)}
-        >
-          <div
-            className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transform transition-transform ${
-              alertColors[alert.type]
-            } ${selectedAlert?.id === alert.id ? 'scale-125 ring-2 ring-white' : ''}`}
-          >
-            {alertIcons[alert.type]}
-          </div>
-        </AdvancedMarker>
+          position={[alert.coordinates.lat, alert.coordinates.lng]}
+          icon={createCustomIcon(alert, selectedAlert)}
+          eventHandlers={{
+            click: () => {
+              onSelectAlert(alert);
+            },
+          }}
+        />
       ))}
-    </Map>
+    </MapContainer>
   );
 }
