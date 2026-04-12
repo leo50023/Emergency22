@@ -1,10 +1,13 @@
 'use client';
 
+import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, Flame, HeartPulse, Siren } from 'lucide-react';
 import type { Alert, UserProfile } from '@/lib/types';
 import { Skeleton } from '../ui/skeleton';
+import ReportIncidentDialog from './report-incident-dialog';
+import type { EmergencyType } from '@/lib/config';
 
 interface DashboardHeaderProps {
     userProfile: UserProfile | null;
@@ -13,6 +16,14 @@ interface DashboardHeaderProps {
 }
 
 export default function DashboardHeader({ userProfile, activeAlerts, isLoading }: DashboardHeaderProps) {
+    const [dialogOpen, setDialogOpen] = React.useState(false);
+    const [selectedEmergencyType, setSelectedEmergencyType] = React.useState<EmergencyType | 'All'>('All');
+
+    const handleReportClick = (type: EmergencyType | 'All') => {
+        setSelectedEmergencyType(type);
+        setDialogOpen(true);
+    };
+
     if (isLoading) {
         return (
             <div className="p-4 md:p-6 space-y-6 border-b">
@@ -96,24 +107,29 @@ export default function DashboardHeader({ userProfile, activeAlerts, isLoading }
                     <CardDescription>Select an agency to send an alert. "All Agency" will notify everyone.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <Button variant="destructive" className="h-24 flex-col gap-2 text-lg">
+                    <Button variant="destructive" className="h-24 flex-col gap-2 text-lg" onClick={() => handleReportClick('Medical')}>
                         <HeartPulse className="h-8 w-8" />
                         <span className="font-semibold">Medical</span>
                     </Button>
-                    <Button variant="default" className="h-24 flex-col gap-2 text-lg">
+                    <Button variant="default" className="h-24 flex-col gap-2 text-lg" onClick={() => handleReportClick('Crime')}>
                         <Siren className="h-8 w-8" />
                         <span className="font-semibold">PNP</span>
                     </Button>
-                    <Button className="bg-orange-500 hover:bg-orange-600 text-white h-24 flex-col gap-2 text-lg">
+                    <Button className="bg-orange-500 hover:bg-orange-600 text-white h-24 flex-col gap-2 text-lg" onClick={() => handleReportClick('Fire')}>
                         <Flame className="h-8 w-8" />
                         <span className="font-semibold">BFP</span>
                     </Button>
-                    <Button className="bg-neutral-900 hover:bg-neutral-800 text-neutral-50 h-24 flex-col gap-2 text-lg">
+                    <Button className="bg-neutral-900 hover:bg-neutral-800 text-neutral-50 h-24 flex-col gap-2 text-lg" onClick={() => handleReportClick('All')}>
                          <AlertTriangle className="h-8 w-8" />
                         <span className="font-semibold">All Agency</span>
                     </Button>
                 </CardContent>
             </Card>
+            <ReportIncidentDialog
+                open={dialogOpen}
+                onOpenChange={setDialogOpen}
+                emergencyType={selectedEmergencyType}
+            />
         </div>
     );
 }
