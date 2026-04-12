@@ -25,3 +25,15 @@ export type Feedback = {
   effectiveness: string;
   comments: string;
 };
+
+export type UserProfile = {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: "admin" | "communityMember" | "emergencyResponder" | "dispatcher" | "researcher";
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+};
+
+    

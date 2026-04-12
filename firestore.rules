@@ -76,6 +76,9 @@ service cloud.firestore {
     function hasRole(role) {
       return isSignedIn() && getUserData().role == role;
     }
+    function isAdmin() {
+      return hasRole('admin');
+    }
     function isResearcher() {
       return hasRole('researcher');
     }
@@ -117,17 +120,17 @@ service cloud.firestore {
     // --------------------------------------------------------------------------------
 
     /**
-     * @description Users can create, read, and update their own profile. Listing profiles is disabled.
+     * @description Users can create, read, and update their own profile. Admins can view all profiles and update roles.
      * @path /userProfiles/{userProfileId}
-     * @allow (create) An authenticated user creating their own profile document.
-     * @deny (get) A user trying to read another user's profile.
-     * @principle Restricts access to a user's own data tree.
+     * @allow (get, list) Admins can read any user profile and list all users. Users can only read their own.
+     * @deny (list) Non-admin users trying to list all profiles.
+     * @principle Restricts access to a user's own data tree, with elevated privileges for admins.
      */
     match /userProfiles/{userProfileId} {
-      allow get: if isOwner(userProfileId);
-      allow list: if false;
+      allow get: if isOwner(userProfileId) || isAdmin();
+      allow list: if isAdmin();
       allow create: if isOwner(userProfileId) && request.resource.data.id == userProfileId;
-      allow update: if isOwner(userProfileId) && resource != null && isFieldImmutable('id');
+      allow update: if (isOwner(userProfileId) && resource != null && !('id' in request.resource.data)) || (isAdmin() && resource != null && !('id' in request.resource.data) && request.resource.data.size() == 1 && 'role' in request.resource.data);
       allow delete: if false;
     }
 
@@ -210,3 +213,4 @@ service cloud.firestore {
     }
   }
 }
+    

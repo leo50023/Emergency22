@@ -9,6 +9,7 @@ import {
   Shield,
   LogIn,
   LogOut,
+  UserCog,
 } from "lucide-react";
 import {
   SidebarHeader,
@@ -19,10 +20,12 @@ import {
   SidebarFooter,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { useUser } from "@/firebase";
+import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { signOut } from "@/firebase/auth";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
+import { doc } from "firebase/firestore";
+import type { UserProfile } from "@/lib/types";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -33,6 +36,14 @@ const navItems = [
 export default function SidebarNav() {
   const pathname = usePathname();
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'userProfiles', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
   const handleLogout = async () => {
     await signOut();
@@ -47,7 +58,7 @@ export default function SidebarNav() {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        {isUserLoading ? (
+        {isUserLoading || isProfileLoading ? (
           <div className="flex flex-col gap-2 px-2">
             <Skeleton className="h-8 w-full" />
             <Skeleton className="h-8 w-full" />
@@ -69,6 +80,20 @@ export default function SidebarNav() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
+            {userProfile?.role === 'admin' && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname.startsWith('/admin')}
+                  tooltip="Admin"
+                >
+                  <Link href="/admin">
+                    <UserCog />
+                    <span>Admin</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
           </SidebarMenu>
         ) : (
           <div className="p-4 text-center text-muted-foreground">
@@ -102,3 +127,5 @@ export default function SidebarNav() {
     </>
   );
 }
+
+    
