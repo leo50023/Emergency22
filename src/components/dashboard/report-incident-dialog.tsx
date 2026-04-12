@@ -35,6 +35,15 @@ export default function ReportIncidentDialog({ open, onOpenChange, emergencyType
     const [isGettingLocation, setIsGettingLocation] = React.useState(false);
 
     const handleGetLocation = () => {
+        if (!("geolocation" in navigator)) {
+            toast({
+                variant: 'destructive',
+                title: 'Geolocation Not Supported',
+                description: 'Your browser does not support this feature. Please enter your location manually.',
+            });
+            return;
+        }
+
         setIsGettingLocation(true);
         navigator.geolocation.getCurrentPosition(
             (position) => {
@@ -42,11 +51,23 @@ export default function ReportIncidentDialog({ open, onOpenChange, emergencyType
                 setIsGettingLocation(false);
             },
             (error) => {
-                console.error("Error getting location", error);
+                console.error("Error getting location:", error.message);
+                let errorMessage = 'An unknown error occurred. Please enter your location manually.';
+                switch (error.code) {
+                    case error.PERMISSION_DENIED:
+                        errorMessage = 'Location access was denied. Please enable it in your browser settings or enter the location manually.';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        errorMessage = 'Location information is currently unavailable. Please check your connection or enter it manually.';
+                        break;
+                    case error.TIMEOUT:
+                        errorMessage = 'The request for your location timed out. Please try again or enter it manually.';
+                        break;
+                }
                 toast({
                     variant: 'destructive',
-                    title: 'Could not get location',
-                    description: 'Please grant location permission or enter it manually.',
+                    title: 'Could Not Get Location',
+                    description: errorMessage,
                 });
                 setIsGettingLocation(false);
             }
