@@ -9,6 +9,7 @@ export type Alert = {
   timestamp: Timestamp | string | null; // Can be a string from the server, but becomes a Timestamp
   status: "New" | "Dispatched" | "Resolved";
   description: string;
+  reportedByUserId: string;
 };
 
 // Keeping this simple for now, but it could be expanded based on firestore entities
@@ -34,6 +35,7 @@ export type UserProfile = {
   role: "admin" | "communityMember" | "emergencyResponder" | "dispatcher" | "researcher";
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
+  organizationId?: string;
 };
 
     

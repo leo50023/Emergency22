@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import dynamic from 'next/dynamic';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, query, where } from 'firebase/firestore';
 
 import type { Alert, UserProfile } from "@/lib/types";
 import AppLayout from "@/components/layout/app-layout";
@@ -37,11 +37,17 @@ export default function DashboardPage() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
   
   const alertsQuery = useMemoFirebase(() => {
-    if (firestore && user) {
-      return collection(firestore, 'alerts');
+    if (!firestore || !user || !userProfile) return null;
+
+    const alertsCollection = collection(firestore, 'alerts');
+
+    if (userProfile.role === 'communityMember') {
+      return query(alertsCollection, where('reportedByUserId', '==', user.uid));
     }
-    return null;
-  }, [firestore, user]);
+
+    // For all other roles, show all alerts.
+    return alertsCollection;
+  }, [firestore, user, userProfile]);
 
   const { data: alerts, isLoading: isAlertsLoading } = useCollection<Alert>(alertsQuery);
 
@@ -89,7 +95,7 @@ export default function DashboardPage() {
     }
   };
 
-  if (isUserLoading) {
+  if (isUserLoading || (user && isProfileLoading)) {
     return (
       <AppLayout>
         <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
@@ -174,10 +180,17 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
-          <div className="flex-1 relative h-[40vh] lg:h-auto">
-            <AlertMap alerts={filteredAlerts} onSelectAlert={handleSelectAlert} selectedAlert={selectedAlert} />
-          </div>
-          <div className="lg:w-[450px] border-l border-border overflow-y-auto">
+
+          {userProfile?.role !== 'communityMember' && (
+            <div className="flex-1 relative h-[40vh] lg:h-auto">
+              <AlertMap alerts={filteredAlerts} onSelectAlert={handleSelectAlert} selectedAlert={selectedAlert} />
+            </div>
+          )}
+
+          <div className={cn(
+            "overflow-y-auto border-l border-border",
+            userProfile?.role === 'communityMember' ? 'flex-1' : 'lg:w-[450px]'
+          )}>
             {selectedAlert ? (
               <AlertDetails alert={selectedAlert} onUpdateStatus={handleUpdateAlertStatus} />
             ) : (
