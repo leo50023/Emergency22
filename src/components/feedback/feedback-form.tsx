@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -19,24 +20,22 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  collection,
+  doc,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { useUser, useFirestore } from "@/firebase";
+import { Loader } from "lucide-react";
+import Link from "next/link";
+import { Skeleton } from "../ui/skeleton";
 
 const feedbackSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  role: z.enum(["Community Member", "Emergency Responder"], {
-    required_error: "You need to select a role.",
-  }),
   usability: z.string({ required_error: "Please rate the usability." }),
   effectiveness: z.string({
     required_error: "Please rate the effectiveness.",
@@ -46,17 +45,73 @@ const feedbackSchema = z.object({
 
 export default function FeedbackForm() {
   const { toast } = useToast();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
   const form = useForm<z.infer<typeof feedbackSchema>>({
     resolver: zodResolver(feedbackSchema),
+    defaultValues: {
+      usability: "",
+      effectiveness: "",
+      comments: "",
+    }
   });
 
-  function onSubmit(data: z.infer<typeof feedbackSchema>) {
-    console.log("Feedback Submitted:", data);
-    toast({
-      title: "Feedback Submitted",
-      description: "Thank you for your valuable input!",
-    });
-    form.reset({ name: "", comments: "" });
+  async function onSubmit(data: z.infer<typeof feedbackSchema>) {
+    if (!user || !firestore) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be logged in to submit feedback.",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const commonData = {
+        userId: user.uid,
+        comments: data.comments || "",
+        submittedAt: serverTimestamp(),
+        researchInstrument: "System Feedback Portal",
+      };
+
+      const feedbackItems = [
+        {
+          ...commonData,
+          feedbackType: "usability",
+          rating: parseInt(data.usability, 10),
+        },
+        {
+          ...commonData,
+          feedbackType: "effectiveness",
+          rating: parseInt(data.effectiveness, 10),
+        },
+      ];
+      
+      const promises = feedbackItems.map((feedback) => {
+        const docRef = doc(collection(firestore, "feedback"));
+        return setDoc(docRef, { ...feedback, id: docRef.id });
+      });
+
+      await Promise.all(promises);
+
+      toast({
+        title: "Feedback Submitted",
+        description: "Thank you for your valuable input!",
+      });
+      form.reset({ usability: "", effectiveness: "", comments: "" });
+    } catch (error: any) {
+      console.error("Feedback submission error:", error);
+      toast({
+        variant: "destructive",
+        title: "Submission Failed",
+        description: error.message || "An unexpected error occurred.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const likertScale = [
@@ -66,6 +121,40 @@ export default function FeedbackForm() {
     { value: "4", label: "Agree" },
     { value: "5", label: "Strongly Agree" },
   ];
+
+  if (isUserLoading) {
+    return (
+      <Card className="w-full max-w-2xl">
+        <CardHeader>
+          <Skeleton className="h-7 w-64" />
+          <Skeleton className="h-5 w-80" />
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center p-12">
+            <Loader className="h-8 w-8 animate-spin" />
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (!user) {
+    return (
+      <Card className="w-full max-w-2xl">
+        <CardHeader>
+          <CardTitle>Please Log In</CardTitle>
+          <CardDescription>
+            You need to be logged in to provide feedback for our research.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild>
+            <Link href="/login">Go to Login</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="w-full max-w-2xl">
@@ -80,47 +169,6 @@ export default function FeedbackForm() {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <FormField
               control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Full Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="John Doe" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="role"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Your Role</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select your role" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Community Member">
-                        Community Member
-                      </SelectItem>
-                      <SelectItem value="Emergency Responder">
-                        Emergency Responder
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
               name="usability"
               render={({ field }) => (
                 <FormItem className="space-y-3">
@@ -128,8 +176,9 @@ export default function FeedbackForm() {
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                       className="flex flex-col md:flex-row md:justify-between space-y-2 md:space-y-0"
+                      disabled={isSubmitting}
                     >
                       {likertScale.map((item) => (
                         <FormItem
@@ -159,8 +208,9 @@ export default function FeedbackForm() {
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
-                       className="flex flex-col md:flex-row md:justify-between space-y-2 md:space-y-0"
+                      value={field.value}
+                      className="flex flex-col md:flex-row md:justify-between space-y-2 md:space-y-0"
+                      disabled={isSubmitting}
                     >
                       {likertScale.map((item) => (
                         <FormItem
@@ -192,6 +242,7 @@ export default function FeedbackForm() {
                       placeholder="Tell us more about your experience..."
                       className="resize-none"
                       {...field}
+                      disabled={isSubmitting}
                     />
                   </FormControl>
                   <FormDescription>
@@ -201,7 +252,10 @@ export default function FeedbackForm() {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full md:w-auto">Submit Feedback</Button>
+            <Button type="submit" className="w-full md:w-auto" disabled={isSubmitting}>
+              {isSubmitting && <Loader className="mr-2 h-4 w-4 animate-spin" />}
+              Submit Feedback
+            </Button>
           </form>
         </Form>
       </CardContent>
