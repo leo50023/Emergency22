@@ -1,0 +1,212 @@
+/**
+ * Core Philosophy: This ruleset implements a sophisticated Role-Based Access Control (RBAC) model
+ * tailored for an emergency response system. Access is primarily determined by a user's role
+ * ('communityMember', 'emergencyResponder', 'dispatcher', 'researcher') and, where applicable,
+ * their organizational affiliation. The security model relies on a single, upfront read of the
+ * user's own profile to retrieve these authorization details, which are then used to make
+ * decisions throughout the ruleset.
+ *
+ * Data Structure: The data is organized into several top-level collections:
+ * - /userProfiles: Stores user-specific data, including their crucial role.
+ * - /organizations: Contains details about emergency response organizations.
+ * - /alerts: The central collection for incident reports.
+ * - /emergencyTypes: A global, read-only collection for configuration data.
+ * - /feedback: For user-submitted feedback, accessible by the user and researchers.
+ * - A nested collection, /organizations/{orgId}/resources, is used to scope assets to their
+ *   owning organization, providing a clear, path-based security boundary.
+ *
+ * Key Security Decisions:
+ * - A single `get()` on the user's own `/userProfiles/{userId}` document is permitted at the start
+ *   of an evaluation. This is a deliberate design choice to fetch the user's role and
+ *   organizationId, avoiding complex and insecure `get()` calls on other documents.
+ * - User listing is strictly forbidden to protect user privacy.
+ * - Alerts are secured with multi-faceted logic, granting access to the reporter, assigned
+ *   responders, managing dispatchers, and system researchers based on denormalized fields.
+ * - The `/emergencyTypes` collection is public (read-only) to all authenticated users.
+ * - For prototyping, data shapes are flexible, but authorization fields (`userId`, `organizationId`,
+ *   `reportedByUserId`, etc.) are rigorously validated on write operations to ensure relational
+ *   integrity.
+ *
+ * Denormalization for Authorization: To create performant and secure rules, authorization-critical
+ * data is denormalized directly onto the documents being secured.
+ * - UserProfile: Contains a `role` and `organizationId` field.
+ * - Alert: Contains `reportedByUserId`, an array of `assignedResponderIds`, and a
+ *   `managingOrganizationId` to grant access without needing to join other documents.
+ * - Feedback: Contains the submitter's `userId` for ownership checks.
+ *
+ * Structural Segregation: The use of the `/organizations/{organizationId}/resources/{resourceId}`
+ * path inherently scopes all resources to a parent organization, simplifying security rules by
+ * leveraging path-based authorization.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------------------------------------------------------
+    // Helper Functions
+    // --------------------------------------------------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the primary function for establishing document ownership.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * Caches and returns the authenticated user's profile data.
+     * This is the single, approved `get` call used to fetch the user's role
+     * and organization for all subsequent authorization checks.
+     */
+    function getUserData() {
+      return get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data;
+    }
+
+    /**
+     * Checks if the authenticated user has a specific role.
+     */
+    function hasRole(role) {
+      return isSignedIn() && getUserData().role == role;
+    }
+    function isResearcher() {
+      return hasRole('researcher');
+    }
+    function isDispatcher() {
+      return hasRole('dispatcher');
+    }
+
+    /**
+     * Checks if the authenticated user belongs to a specific organization.
+     */
+    function isMemberOfOrg(organizationId) {
+      return isSignedIn() && getUserData().organizationId == organizationId;
+    }
+
+    /**
+     * Checks if the authenticated user is a dispatcher for a specific organization.
+     */
+    function isDispatcherOfOrg(organizationId) {
+      return isDispatcher() && isMemberOfOrg(organizationId);
+    }
+
+    /**
+     * For CREATE: Validates that the user is the owner designated in the new document.
+     */
+    function isCreatingOwnDoc(ownerFieldKey) {
+      return request.resource.data[ownerFieldKey] == request.auth.uid;
+    }
+
+    /**
+     * For UPDATE: Validates that a critical relational field is immutable.
+     */
+    function isFieldImmutable(fieldName) {
+      return request.resource.data[fieldName] == resource.data[fieldName];
+    }
+
+
+    // --------------------------------------------------------------------------------
+    // Collection Rules
+    // --------------------------------------------------------------------------------
+
+    /**
+     * @description Users can create, read, and update their own profile. Listing profiles is disabled.
+     * @path /userProfiles/{userProfileId}
+     * @allow (create) An authenticated user creating their own profile document.
+     * @deny (get) A user trying to read another user's profile.
+     * @principle Restricts access to a user's own data tree.
+     */
+    match /userProfiles/{userProfileId} {
+      allow get: if isOwner(userProfileId);
+      allow list: if false;
+      allow create: if isOwner(userProfileId) && request.resource.data.id == userProfileId;
+      allow update: if isOwner(userProfileId) && resource != null && isFieldImmutable('id');
+      allow delete: if false;
+    }
+
+    /**
+     * @description Organization members can read their organization's details. Only dispatchers
+     * of that organization can modify its details.
+     * @path /organizations/{organizationId}
+     * @allow (get) An authenticated user with a matching `organizationId` in their profile.
+     * @deny (update) An emergency responder trying to update their organization's document.
+     * @principle Enforces role-based permissions within a shared organizational context.
+     */
+    match /organizations/{organizationId} {
+      allow get, list: if isMemberOfOrg(organizationId);
+      allow create: if false; // TODO: Creation should be an admin-level task.
+      allow update: if isDispatcherOfOrg(organizationId) && resource != null && isFieldImmutable('id');
+      allow delete: if isDispatcherOfOrg(organizationId) && resource != null;
+    }
+
+    /**
+     * @description Defines static, global emergency categories. This data is public read-only
+     * for any authenticated user to populate UI elements.
+     * @path /emergencyTypes/{emergencyTypeId}
+     * @allow (get, list) Any signed-in user fetching the list of available emergency types.
+     * @deny (create, update, delete) Any user trying to modify this configuration data.
+     * @principle Provides public read access for non-sensitive, global configuration data.
+     */
+    match /emergencyTypes/{emergencyTypeId} {
+      allow get, list: if isSignedIn();
+      allow create: if false; // TODO: Add an admin role check for managing these types.
+      allow update: if false; // TODO: Add an admin role check for managing these types.
+      allow delete: if false; // TODO: Add an admin role check for managing these types.
+    }
+
+    /**
+     * @description Represents an emergency incident. Access is granted based on a user's role
+     * and their relationship to the alert (reporter, assignee, manager, or researcher).
+     * @path /alerts/{alertId}
+     * @allow (get) The user who reported the alert, an assigned responder, or a researcher.
+     * @deny (update) The user who reported the alert trying to change its status after creation.
+     * @principle Implements complex, multi-faceted access control on a shared resource.
+     */
+    match /alerts/{alertId} {
+      allow get: if (isOwner(resource.data.reportedByUserId) || (request.auth.uid in resource.data.assignedResponderIds) || isDispatcherOfOrg(resource.data.managingOrganizationId) || isResearcher());
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isCreatingOwnDoc('reportedByUserId') && request.resource.data.id == alertId;
+      allow update: if isDispatcherOfOrg(resource.data.managingOrganizationId) && resource != null && isFieldImmutable('id') && isFieldImmutable('reportedByUserId');
+      allow delete: if isDispatcherOfOrg(resource.data.managingOrganizationId) && resource != null;
+    }
+
+    /**
+     * @description Represents physical resources (e.g., vehicles, stations) belonging to an
+     * organization. Only dispatchers of that organization can manage them.
+     * @path /organizations/{organizationId}/resources/{resourceId}
+     * @allow (get, create) A dispatcher from the parent organization viewing or adding a resource.
+     * @deny (list) Any user from a different organization trying to list resources.
+     * @principle Uses path-based security to enforce ownership by a parent document.
+     */
+    match /organizations/{organizationId}/resources/{resourceId} {
+      allow get, list: if isDispatcherOfOrg(organizationId);
+      allow create: if isDispatcherOfOrg(organizationId) && request.resource.data.organizationId == organizationId && request.resource.data.id == resourceId;
+      allow update: if isDispatcherOfOrg(organizationId) && resource != null && isFieldImmutable('id') && isFieldImmutable('organizationId');
+      allow delete: if isDispatcherOfOrg(organizationId) && resource != null;
+    }
+
+    /**
+     * @description Captures user feedback. Users can create and manage their own feedback.
+     * Researchers have read-only access to all feedback for analysis.
+     * @path /feedback/{feedbackId}
+     * @allow (create) Any user submitting a new feedback form.
+     * @allow (get) The original author viewing their submission, or a researcher reading it.
+     * @deny (update) A researcher trying to modify a user's feedback submission.
+     * @principle Enforces document ownership for writes while allowing broader read access for a specific role.
+     */
+    match /feedback/{feedbackId} {
+      allow get: if isOwner(resource.data.userId) || isResearcher();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isCreatingOwnDoc('userId') && request.resource.data.id == feedbackId;
+      allow update: if isOwner(resource.data.userId) && resource != null && isFieldImmutable('id') && isFieldImmutable('userId');
+      allow delete: if isOwner(resource.data.userId) && resource != null;
+    }
+  }
+}

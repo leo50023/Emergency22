@@ -1,0 +1,421 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user of the VigiConnect system, including both community members and emergency responders, storing application-specific details. Assumes authentication is handled externally.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, used for identification within the application (not for authentication).",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user within the system (e.g., 'communityMember', 'emergencyResponder', 'dispatcher', 'researcher')."
+        },
+        "organizationId": {
+          "type": "string",
+          "description": "Reference to the Organization entity if the user is associated with an emergency response organization. (Relationship: Organization 1:N UserProfile)"
+        },
+        "contactNumber": {
+          "type": "string",
+          "description": "An optional contact phone number for the user."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName",
+        "role"
+      ]
+    },
+    "Organization": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Organization",
+      "type": "object",
+      "description": "Represents an emergency response organization (e.g., Fire Department, Police Department, Hospital) that manages resources and responders.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Organization entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the organization (e.g., 'Central City Fire Department')."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of organization (e.g., 'Fire Department', 'Police Department', 'Hospital')."
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "Primary contact email for the organization.",
+          "format": "email"
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "Primary contact phone number for the organization."
+        },
+        "address": {
+          "type": "string",
+          "description": "Physical address of the organization's main office or headquarters."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ]
+    },
+    "EmergencyType": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EmergencyType",
+      "type": "object",
+      "description": "Defines the distinct categories of emergencies, their unique codes, and associated visual identifiers like color coding for rapid identification.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the EmergencyType entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The descriptive name of the emergency type (e.g., 'Fire Emergency', 'Crime', 'Medical Emergency')."
+        },
+        "code": {
+          "type": "string",
+          "description": "A short, unique code for the emergency type (e.g., 'FIRE', 'CRIME', 'MEDICAL')."
+        },
+        "colorCode": {
+          "type": "string",
+          "description": "The hexadecimal color code associated with this emergency type for UI display (e.g., '#FF9800' for Orange, '#335599' for Blue, '#D32F2F' for Red)."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of this emergency type, explaining its scope and characteristics."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "code",
+        "colorCode"
+      ]
+    },
+    "Alert": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Alert",
+      "type": "object",
+      "description": "Represents a specific emergency incident reported or detected, including its location, type, current status, and related response activities.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Alert entity."
+        },
+        "emergencyTypeId": {
+          "type": "string",
+          "description": "Reference to the EmergencyType entity describing the nature of the emergency. (Relationship: EmergencyType 1:N Alert)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The precise date and time when the alert was created or received by the system.",
+          "format": "date-time"
+        },
+        "latitude": {
+          "type": "number",
+          "description": "The geographical latitude coordinate of the emergency location."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "The geographical longitude coordinate of the emergency location."
+        },
+        "locationDescription": {
+          "type": "string",
+          "description": "A human-readable description of the emergency location (e.g., street address, building name, specific area within a public space)."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current lifecycle status of the alert (e.g., 'pending', 'dispatched', 'onScene', 'resolved', 'cancelled')."
+        },
+        "description": {
+          "type": "string",
+          "description": "Additional details or notes about the emergency, often derived from the initial report or sensor data."
+        },
+        "reportedByUserId": {
+          "type": "string",
+          "description": "Reference to the UserProfile entity of the user or device that initially reported the alert. (Relationship: UserProfile 1:N Alert)"
+        },
+        "dispatcherId": {
+          "type": "string",
+          "description": "Reference to the UserProfile entity (with 'dispatcher' role) who managed this alert, if applicable. (Relationship: UserProfile 1:N Alert)"
+        },
+        "dispatcherNotes": {
+          "type": "string",
+          "description": "Notes added by the dispatcher during the alert management process."
+        },
+        "dispatchedAt": {
+          "type": "string",
+          "description": "The date and time when emergency responders were officially dispatched for this alert.",
+          "format": "date-time"
+        },
+        "resolvedAt": {
+          "type": "string",
+          "description": "The date and time when the alert incident was officially marked as resolved.",
+          "format": "date-time"
+        },
+        "outcome": {
+          "type": "string",
+          "description": "A summary or description of the resolution or final outcome of the emergency incident."
+        },
+        "assignedResponderIds": {
+          "type": "array",
+          "description": "References to UserProfile entities (with 'emergencyResponder' role) currently assigned to handle this alert. (Relationship: UserProfile N:N Alert)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suggestedAction": {
+          "type": "string",
+          "description": "AI-suggested optimal response action or protocol based on alert type and location."
+        },
+        "nearestResourceIds": {
+          "type": "array",
+          "description": "References to Resource entities identified by AI as nearest and most relevant for this alert. (Relationship: Resource N:N Alert)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "emergencyTypeId",
+        "timestamp",
+        "latitude",
+        "longitude",
+        "locationDescription",
+        "status",
+        "reportedByUserId"
+      ]
+    },
+    "Resource": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Resource",
+      "type": "object",
+      "description": "Represents a tangible asset or facility available for emergency response, such as a fire truck, ambulance, police unit, or hospital.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Resource entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the resource (e.g., 'Station 1 Engine', 'Alpha-1 Ambulance Crew', 'St. Jude Hospital ER')."
+        },
+        "resourceType": {
+          "type": "string",
+          "description": "The classification of the resource (e.g., 'Fire Truck', 'Ambulance', 'Police Vehicle', 'Hospital', 'Fire Station')."
+        },
+        "organizationId": {
+          "type": "string",
+          "description": "Reference to the Organization entity that owns or operates this resource. (Relationship: Organization 1:N Resource)"
+        },
+        "latitude": {
+          "type": "number",
+          "description": "The current geographical latitude coordinate of the resource."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "The current geographical longitude coordinate of the resource."
+        },
+        "address": {
+          "type": "string",
+          "description": "The physical address of the resource's permanent base or current operational area."
+        },
+        "contactInfo": {
+          "type": "string",
+          "description": "Contact information specific to this resource (e.g., direct radio channel, unit phone number)."
+        },
+        "availabilityStatus": {
+          "type": "string",
+          "description": "The current availability status of the resource (e.g., 'available', 'deployed', 'offline', 'maintenance')."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "resourceType",
+        "organizationId",
+        "latitude",
+        "longitude",
+        "availabilityStatus"
+      ]
+    },
+    "Feedback": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Feedback",
+      "type": "object",
+      "description": "Captures structured or unstructured input from users or participants regarding their experience with the VigiConnect system for ongoing research and improvement, accessible via the Research Feedback Portal.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Feedback entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile entity of the user who submitted the feedback. (Relationship: UserProfile 1:N Feedback)"
+        },
+        "alertId": {
+          "type": "string",
+          "description": "Optional reference to a specific Alert entity if the feedback is directly related to a particular incident. (Relationship: Alert 1:N Feedback)"
+        },
+        "submittedAt": {
+          "type": "string",
+          "description": "The date and time when the feedback was submitted.",
+          "format": "date-time"
+        },
+        "feedbackType": {
+          "type": "string",
+          "description": "The category of feedback (e.g., 'usability', 'effectiveness', 'bugReport', 'suggestion', 'general system performance')."
+        },
+        "rating": {
+          "type": "number",
+          "description": "A numerical rating provided by the user, if applicable (e.g., 1-5 on a Likert scale for questionnaire responses)."
+        },
+        "comments": {
+          "type": "string",
+          "description": "Detailed textual comments or observations provided by the user about their experience."
+        },
+        "researchInstrument": {
+          "type": "string",
+          "description": "Indicates which research instrument or context this feedback relates to (e.g., 'Questionnaire', 'Usability Test', 'General Portal Feedback')."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "submittedAt",
+        "feedbackType",
+        "comments"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/userProfiles/{userProfileId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores application-specific details for each user. The document ID (`userProfileId`) must match the Firebase Authentication UID of the user. Includes denormalized 'role' and 'organizationId' for authorization lookup."
+        }
+      },
+      {
+        "path": "/organizations/{organizationId}",
+        "definition": {
+          "entityName": "Organization",
+          "schema": {
+            "$ref": "#/backend/entities/Organization"
+          },
+          "description": "Contains details for emergency response organizations. Access typically requires a 'dispatcher' or 'admin' role within the specific organization or system-wide. The document ID (`organizationId`) must match the 'id' field within the document.",
+          "params": [
+            {
+              "name": "organizationId",
+              "description": "Unique identifier for the organization."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/emergencyTypes/{emergencyTypeId}",
+        "definition": {
+          "entityName": "EmergencyType",
+          "schema": {
+            "$ref": "#/backend/entities/EmergencyType"
+          },
+          "description": "Defines global, static categories of emergencies. This collection is read-only for all authenticated users, with potential write access for system 'admin' roles. The document ID (`emergencyTypeId`) must match the 'id' field within the document.",
+          "params": [
+            {
+              "name": "emergencyTypeId",
+              "description": "Unique identifier for the emergency type."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/alerts/{alertId}",
+        "definition": {
+          "entityName": "Alert",
+          "schema": {
+            "$ref": "#/backend/entities/Alert"
+          },
+          "description": "Represents a specific emergency incident. Includes denormalized 'reportedByUserId', 'assignedResponderIds', and 'managingOrganizationId' (from the dispatcher's organization) for authorization independence and efficient querying for community members, responders, and dispatchers. The document ID (`alertId`) must match the 'id' field within the document.",
+          "params": [
+            {
+              "name": "alertId",
+              "description": "Unique identifier for the alert incident."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/organizations/{organizationId}/resources/{resourceId}",
+        "definition": {
+          "entityName": "Resource",
+          "schema": {
+            "$ref": "#/backend/entities/Resource"
+          },
+          "description": "Represents assets and facilities owned by a specific emergency response organization. This path provides inherent authorization context, and the document includes denormalized 'organizationId' which must match the path parameter for data integrity. Access is typically restricted to 'dispatchers' of the owning organization. The document ID (`resourceId`) must match the 'id' field within the document.",
+          "params": [
+            {
+              "name": "organizationId",
+              "description": "Unique identifier for the owning organization."
+            },
+            {
+              "name": "resourceId",
+              "description": "Unique identifier for the resource."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/feedback/{feedbackId}",
+        "definition": {
+          "entityName": "Feedback",
+          "schema": {
+            "$ref": "#/backend/entities/Feedback"
+          },
+          "description": "Captures user feedback on the system. Includes denormalized 'userId' for authorization, allowing users to read their own submissions and researchers to access all feedback for analysis. The document ID (`feedbackId`) must match the 'id' field within the document.",
+          "params": [
+            {
+              "name": "feedbackId",
+              "description": "Unique identifier for the feedback entry."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure for VigiConnect prioritizes security, scalability, and debuggability by strictly adhering to the core design principles, particularly Authorization Independence and supporting Queryable Access Patterns (QAPs).\n\n**Authorization Independence via Denormalization:**\n\n1.  **UserProfile (`/userProfiles/{userProfileId}`):** Each user's profile is stored in a document where `userProfileId` matches `request.auth.uid`. This document explicitly contains the user's `role` (e.g., 'communityMember', 'emergencyResponder', 'dispatcher', 'researcher') and their `organizationId` (if applicable). This denormalization is crucial for authorization. While rules need to perform a single `get()` operation to retrieve the *current user's* profile (`get(/userProfiles/$(request.auth.uid))`), this is a controlled exception. This `get()` is on the authenticated user's own data, which is guaranteed to exist and is small, and it does not introduce hierarchical dependencies on *other* data documents for authorization, thus preserving atomic operations and debuggability for unrelated data.\n2.  **Alert (`/alerts/{alertId}`):** This is the most critical collection for denormalization. Each `Alert` document explicitly includes `reportedByUserId`, the array `assignedResponderIds`, and a newly added `managingOrganizationId`. The `managingOrganizationId` field is denormalized from the `organizationId` of the `dispatcherId` who is currently managing the alert. This ensures that a dispatcher can determine their access rights to an alert by solely examining the alert document and their own pre-fetched `UserProfile` data, without requiring `get()` calls on other `UserProfile` documents within the alert's security rule.\n3.  **Resource (`/organizations/{organizationId}/resources/{resourceId}`):** Resources are directly nested under their owning `Organization`. This path-based ownership (`{organizationId}`) inherently provides the necessary authorization context, ensuring that access to a resource can be validated against the `organizationId` of the currently authenticated user (retrieved from their `UserProfile`). The `organizationId` is also redundantly stored within the `Resource` document for data integrity.\n4.  **Feedback (`/feedback/{feedbackId}`):** The `Feedback` document denormalizes `userId` (the submitter's ID), allowing submitters to easily retrieve and manage their own feedback without complex authorization lookups.\n\n**Support for Queryable Access Patterns (QAPs):**\n\nThe structure is designed to support secure `list` operations without relying on Firestore security rules as filters. This is achieved through a combination of structural segregation and strategic denormalization:\n\n1.  **User-Specific Data:**\n    *   `communityMembers` can list *their* reported alerts by querying `alerts` where `reportedByUserId == request.auth.uid`.\n    *   `emergencyResponders` can list *their assigned* alerts by querying `alerts` where `assignedResponderIds array-contains request.auth.uid`.\n    *   `communityMembers` and `researchers` can list *their own* feedback by querying `feedback` where `userId == request.auth.uid`.\n2.  **Organization-Specific Data:**\n    *   `dispatchers` can list all `alerts` for *their organization* by querying `alerts` where `managingOrganizationId == userProfile.organizationId`.\n    *   `dispatchers` can list `resources` for *their organization* using the path `/organizations/{organizationId}/resources` where `{organizationId}` matches `userProfile.organizationId`.\n3.  **Global/Admin Access:**\n    *   `researchers` can list all `alerts` and all `feedback` by simply querying the `/alerts` and `/feedback` collections, respectively (their `UserProfile.role` will be checked in the rules).\n    *   `EmergencyType` is a global read-only collection, accessible to all authenticated users for lookup, satisfying QAPs for static configuration data.\n\nThis design minimizes `get()` calls in security rules to a single, upfront lookup of the current user's profile, and relies heavily on denormalized fields and path-based segregation to enable efficient, secure, and debuggable queries across various user roles."
+  }
+}
