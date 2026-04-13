@@ -21,7 +21,16 @@ import { Loader } from "lucide-react";
 import { useUser } from "@/firebase";
 import { Separator } from "@/components/ui/separator";
 
-const authSchema = z.object({
+const loginSchema = z.object({
+  email: z.string().email({ message: "Please enter a valid email address." }),
+  password: z
+    .string()
+    .min(6, { message: "Password must be at least 6 characters." }),
+});
+
+const signupSchema = z.object({
+  firstName: z.string().min(1, { message: "First name is required." }),
+  lastName: z.string().min(1, { message: "Last name is required." }),
   email: z.string().email({ message: "Please enter a valid email address." }),
   password: z
     .string()
@@ -58,11 +67,13 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
   const { user } = useUser();
 
-  const form = useForm<z.infer<typeof authSchema>>({
-    resolver: zodResolver(authSchema),
+  const form = useForm<z.infer<typeof signupSchema>>({
+    resolver: zodResolver(mode === 'signup' ? signupSchema : loginSchema),
     defaultValues: {
       email: "",
       password: "",
+      firstName: "",
+      lastName: "",
     },
   });
   
@@ -75,16 +86,19 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   async function handleEmailAuth() {
     setIsEmailLoading(true);
-    const { email, password } = form.getValues();
+    const values = form.getValues();
     const isLogin = mode === 'login';
-    const action = isLogin ? signInWithEmail : signUpWithEmail;
-    const successMessage = isLogin ? "You have been signed in." : "Your account has been created.";
     
     try {
-      await action(email, password);
+      if (isLogin) {
+        await signInWithEmail(values.email, values.password);
+      } else {
+        await signUpWithEmail(values.email, values.password, values.firstName, values.lastName);
+      }
+      
       toast({
         title: "Success",
-        description: successMessage,
+        description: isLogin ? "You have been signed in." : "Your account has been created.",
       });
       router.push("/");
     } catch (error: any) {
@@ -126,6 +140,46 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     <div className="flex flex-col gap-6">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleEmailAuth)} className="space-y-6">
+          {mode === 'signup' && (
+            <div className="flex flex-col sm:flex-row gap-4">
+               <FormField
+                control={form.control}
+                name="firstName"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel>First Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Juan"
+                        {...field}
+                        autoComplete="given-name"
+                        disabled={isLoading}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="lastName"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel>Last Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="dela Cruz"
+                        {...field}
+                        autoComplete="family-name"
+                        disabled={isLoading}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
           <FormField
             control={form.control}
             name="email"

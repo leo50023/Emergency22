@@ -14,8 +14,6 @@ export function createUserProfile(uid: string, data: { email: string; role: stri
   const userProfileRef = doc(firestore, "userProfiles", uid);
   const profileData = {
     id: uid,
-    firstName: "New",
-    lastName: "User",
     ...data,
     createdAt: serverTimestamp(),
   };

@@ -14,7 +14,7 @@ import { initializeFirebase } from ".";
 
 const { auth } = initializeFirebase();
 
-export async function signUpWithEmail(email: string, password: string) {
+export async function signUpWithEmail(email: string, password: string, firstName: string, lastName: string) {
   const userCredential = await createUserWithEmailAndPassword(auth, email, password);
   if (userCredential.user) {
     const role = email.toLowerCase() === 'vigiconnect.admin@example.com' ? 'admin' : 'communityMember';
@@ -22,6 +22,8 @@ export async function signUpWithEmail(email: string, password: string) {
     await createUserProfile(userCredential.user.uid, {
       email: userCredential.user.email || "",
       role: role,
+      firstName,
+      lastName,
     });
   }
   return userCredential;
