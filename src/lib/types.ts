@@ -20,11 +20,14 @@ export type Incident = Alert & {
 
 
 export type Feedback = {
-  name: string;
-  role: "Community Member" | "Emergency Responder";
-  usability: string;
-  effectiveness: string;
+  id?: string;
+  userId: string;
+  submittedAt: Timestamp | string;
+  feedbackType: 'usability' | 'effectiveness';
+  rating: number;
   comments: string;
+  researchInstrument: string;
+  alertId?: string;
 };
 
 export type UserProfile = {
