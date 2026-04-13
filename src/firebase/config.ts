@@ -1,8 +1,10 @@
 export const firebaseConfig = {
-  "projectId": "emerhotline",
-  "appId": "1:832208628777:web:8c5b058a5624128fec0038",
-  "apiKey": "YOUR_API_KEY_HERE",
-  "authDomain": "emerhotline.firebaseapp.com",
-  "storageBucket": "emerhotline.appspot.com",
-  "messagingSenderId": "832208628777"
+  apiKey: "AIzaSyDm_N5yEtxRLmfJL-xhcerhX03AoHU6sEs",
+  authDomain: "project-67745870-8665-4387-afc.firebaseapp.com",
+  databaseURL: "https://project-67745870-8665-4387-afc-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "project-67745870-8665-4387-afc",
+  storageBucket: "project-67745870-8665-4387-afc.appspot.com",
+  messagingSenderId: "789296464997",
+  appId: "1:789296464997:web:2873e789169201c8e8728c",
+  measurementId: "G-MSVTLTVC8V"
 };
