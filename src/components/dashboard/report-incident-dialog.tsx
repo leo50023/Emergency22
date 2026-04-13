@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, serverTimestamp, doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import type { EmergencyType } from '@/lib/config';
@@ -114,7 +114,15 @@ export default function ReportIncidentDialog({ open, onOpenChange, emergencyType
                     description,
                     reportedByUserId: user.uid,
                 };
-                return setDoc(newAlertRef, alertData);
+                return setDoc(newAlertRef, alertData).catch((serverError) => {
+                    const permissionError = new FirestorePermissionError({
+                        path: newAlertRef.path,
+                        operation: 'create',
+                        requestResourceData: alertData,
+                    });
+                    errorEmitter.emit('permission-error', permissionError);
+                    throw serverError; // Re-throw to be caught by Promise.all
+                });
             });
 
             await Promise.all(promises);
@@ -128,11 +136,10 @@ export default function ReportIncidentDialog({ open, onOpenChange, emergencyType
             setDescription('');
 
         } catch (e: any) {
-            console.error(e);
             toast({
                 variant: 'destructive',
                 title: 'Failed to report alert',
-                description: e.message || 'An unknown error occurred.',
+                description: 'You might not have permission to perform this action.',
             });
         } finally {
             setIsSubmitting(false);

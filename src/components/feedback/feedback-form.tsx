@@ -30,7 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
-import { useUser, useFirestore } from "@/firebase";
+import { useUser, useFirestore, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { Loader } from "lucide-react";
 import Link from "next/link";
 import { Skeleton } from "../ui/skeleton";
@@ -92,7 +92,16 @@ export default function FeedbackForm() {
       
       const promises = feedbackItems.map((feedback) => {
         const docRef = doc(collection(firestore, "feedback"));
-        return setDoc(docRef, { ...feedback, id: docRef.id });
+        const feedbackData = { ...feedback, id: docRef.id };
+        return setDoc(docRef, feedbackData).catch((serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: docRef.path,
+                operation: 'create',
+                requestResourceData: feedbackData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            throw serverError; // Re-throw to be caught by Promise.all
+        });
       });
 
       await Promise.all(promises);
@@ -103,11 +112,10 @@ export default function FeedbackForm() {
       });
       form.reset({ usability: "", effectiveness: "", comments: "" });
     } catch (error: any) {
-      console.error("Feedback submission error:", error);
       toast({
         variant: "destructive",
         title: "Submission Failed",
-        description: error.message || "An unexpected error occurred.",
+        description: "You may not have the required permissions.",
       });
     } finally {
       setIsSubmitting(false);
